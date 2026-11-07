@@ -32,6 +32,7 @@ Technical references, development notes, and troubleshooting guides.
 | Renesas RL78  | [Development Guide](https://released.github.io/slide_RL78/)  |
 | Renesas RH850 | [Development Guide](https://released.github.io/slide_RH850/) |
 | Nuvoton       | [Development Notes](https://released.github.io/faq_nuvoton/) |
+| Renesas | [Development FAQ](https://released.github.io/faq_renesas/) |
 | Keil IDE      | [Development FAQ](https://released.github.io/faq_keil/)      |
 
 ### Communication Protocols
@@ -49,8 +50,11 @@ Technical references, development notes, and troubleshooting guides.
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [RL78 Option Byte Calculator](https://released.github.io/option_byte_calculator/rl78/)   | Decode and validate RL78 Option Bytes.                 |
 | [RH850 Option Byte Calculator](https://released.github.io/option_byte_calculator/rh850/) | Decode and validate RH850 Option Bytes.                |
-| [RL78 ISP Tool](https://released.github.io/slide_isp_tool_for_RL78/)                     | Firmware programming and update utility documentation. |
+| [Simple Renesas ISP Tool](https://released.github.io/slide_simple_renesas_isp_tool/)                     | Firmware programming and update utility documentation. |
 | [RL78 Bootloader](https://released.github.io/slide_boot_loader_for_RL78/)                | Bootloader architecture and implementation guides.     |
+| [RH850 Bootloader](https://released.github.io/slide_boot_loader_for_RH850/) | Bootloader architecture and implementation guides. |
+| [Secure Boot Fundamentals](https://released.github.io/slide_secure_boot_fundamentals/) | Root of trust, image authentication, keys, and secure updates. |
+| [M480 Secure Boot](https://released.github.io/slide_Nuvoton_secure_boot_operation_M480/) | Nuvoton M480 Secure Boot and ISP operation guides. |
 
 ---
 
@@ -81,10 +85,13 @@ A collection of MCU peripheral examples, experiments, and reference implementati
 | ------------- | ------------------------------------------------------------------------------------- |
 | Nuvoton M031  | [M031 Examples](https://github.com/search?q=user%3Areleased+M031&type=repositories)   |
 | Nuvoton M480  | [M480 Examples](https://github.com/search?q=user%3Areleased+M480&type=repositories)   |
+| Nuvoton M261 | [M261 Examples](https://github.com/search?q=user%3Areleased+M261&type=repositories) |
 | Nuvoton MS51  | [MS51 Examples](https://github.com/search?q=user%3Areleased+MS51&type=repositories)   |
+| Nuvoton N76E003 | [N76E003 Examples](https://github.com/search?q=user%3Areleased+N76E003&type=repositories) |
 | Renesas RL78  | [RL78 Examples](https://github.com/search?q=user%3Areleased+RL78&type=repositories)   |
 | Renesas RH850 | [RH850 Examples](https://github.com/search?q=user%3Areleased+RH850&type=repositories) |
 | ST STM32      | [STM32 Examples](https://github.com/search?q=user%3Areleased+STM32&type=repositories) |
+| ST STM8 | [STM8 Examples](https://github.com/search?q=user%3Areleased+STM8&type=repositories) |
 
 ### Search by Peripheral
 
@@ -112,6 +119,20 @@ Some standalone utilities for development, testing, debugging, and data processi
 | [Simple COM Chart GUI](https://github.com/released/simple_com_chart_gui)  | Serial communication and real-time data visualization. |
 | [PMBus GUI Tool](https://github.com/released/simple_pmbus_gui_tool)       | PMBus GUI utility.                                     |
 | [PMBus / SMBus Tool](https://github.com/released/simple_pmbus_smbus_tool) | PMBus and SMBus development utility.                   |
+| [HID Test Tool](https://github.com/released/simple_hid_test_tool) | 64-byte USB HID command/response, echo and handshake testing. |
+| [Joystick Test Tool](https://github.com/released/simple_joystick_test_tool) | USB HID joystick/gamepad report inspection and input visualization. |
+| [SGPIO HID Tool](https://github.com/released/simple_sgpio_test_tool) | SGPIO frame generation and passive monitoring through a USB HID bridge. |
+| [SMBus / SGPIO Tool](https://github.com/released/simple_smbus_sgpio_tool) | Combined SMBus register and SGPIO slot-frame testing. |
+| [Serial-to-CAN ISP Tool](https://github.com/released/simple_serial_to_CAN_tool) | Nuvoton CAN ISP updates through a UART / VCOM / HID bridge. |
+| [RGB LED Tool](https://github.com/released/simple_rgb_led_tool) | USB HID LED control, pattern editing and MCU C-code generation. |
+| [Renesas ISP Tool](https://github.com/released/simple_renesas_isp_tool) | MCU firmware updates and communication tests through a multibus bridge. |
+| [Nuvoton ISP Tool](https://github.com/released/simple_nuvoton_isp_tool) | Nuvoton programming through an I²C bridge, UART ISP, XMODEM or USB HID. |
+| [RL78 Programmer Tool](https://github.com/released/simple_rl78_programming_tool) | Online and offline RL78/G15 and G16 programming through supported bridge boards. |
+| [SRecord Tool](https://github.com/released/simple_Srecord_tool) | Firmware image conversion, offsets, padding and checksums using srec_cat. |
+| [Stack / Heap Calculator](https://github.com/released/simple_stack_heap_calculator) | Linker-map analysis with flash/RAM summaries and stack/heap estimates. |
+| [Simple Editor Tool](https://github.com/released/simple_editor_tool) | Hex/text editing, file comparison, merging and folder synchronization. |
+| [Markdown / Mermaid Tool](https://github.com/released/simple_markdown_mermaid_tool) | Local editing, live preview and HTML / PDF / image export. |
+| [Offline SBOM Dashboard](https://github.com/released/simple_SBOM_Dashboard_tool) | Local CycloneDX SBOM and Trivy-result review with HTML reports. |
 
 More projects can be found in [all repositories](https://github.com/released?tab=repositories).
 
