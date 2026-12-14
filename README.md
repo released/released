@@ -15,7 +15,7 @@ Most of my repositories focus on embedded systems, MCU peripherals, firmware dev
 | 📚 [Embedded Knowledge Base](https://released.github.io/)                                   | MCU development guides, communication protocols, technical notes, and debugging references. |
 | 💻 [MCU Example Code Index](https://released.github.io/example_code/)                       | Browse MCU sample projects by platform and peripheral.                                      |
 | 🔍 [Browse All Repositories](https://github.com/released?tab=repositories)                  | Explore all public repositories.                                                            |
-| 🛠️ [Software Tools](https://github.com/search?q=user%3Areleased+simple_&type=repositories) | PC utilities, GUI applications, and development tools.                                      |
+| 🛠️ [Software Tools](https://github.com/search?q=user%3Areleased+simple_+is%3Apublic&type=repositories) | PC utilities, GUI applications, and development tools.                                      |
 
 ---
 
@@ -83,29 +83,29 @@ A collection of MCU peripheral examples, experiments, and reference implementati
 
 | Platform      | GitHub Search                                                                         |
 | ------------- | ------------------------------------------------------------------------------------- |
-| Nuvoton M031  | [M031 Examples](https://github.com/search?q=user%3Areleased+M031&type=repositories)   |
-| Nuvoton M480  | [M480 Examples](https://github.com/search?q=user%3Areleased+M480&type=repositories)   |
-| Nuvoton M261 | [M261 Examples](https://github.com/search?q=user%3Areleased+M261&type=repositories) |
-| Nuvoton MS51  | [MS51 Examples](https://github.com/search?q=user%3Areleased+MS51&type=repositories)   |
-| Nuvoton N76E003 | [N76E003 Examples](https://github.com/search?q=user%3Areleased+N76E003&type=repositories) |
-| Renesas RL78  | [RL78 Examples](https://github.com/search?q=user%3Areleased+RL78&type=repositories)   |
-| Renesas RH850 | [RH850 Examples](https://github.com/search?q=user%3Areleased+RH850&type=repositories) |
-| ST STM32      | [STM32 Examples](https://github.com/search?q=user%3Areleased+STM32&type=repositories) |
-| ST STM8 | [STM8 Examples](https://github.com/search?q=user%3Areleased+STM8&type=repositories) |
+| Nuvoton M031  | [M031 Examples](https://github.com/search?q=user%3Areleased+M031+is%3Apublic&type=repositories)   |
+| Nuvoton M480  | [M480 Examples](https://github.com/search?q=user%3Areleased+M480+is%3Apublic&type=repositories)   |
+| Nuvoton M261 | [M261 Examples](https://github.com/search?q=user%3Areleased+M261+is%3Apublic&type=repositories) |
+| Nuvoton MS51  | [MS51 Examples](https://github.com/search?q=user%3Areleased+MS51+is%3Apublic&type=repositories)   |
+| Nuvoton N76E003 | [N76E003 Examples](https://github.com/search?q=user%3Areleased+N76E003+is%3Apublic&type=repositories) |
+| Renesas RL78  | [RL78 Examples](https://github.com/search?q=user%3Areleased+RL78+is%3Apublic&type=repositories)   |
+| Renesas RH850 | [RH850 Examples](https://github.com/search?q=user%3Areleased+RH850+is%3Apublic&type=repositories) |
+| ST STM32      | [STM32 Examples](https://github.com/search?q=user%3Areleased+STM32+is%3Apublic&type=repositories) |
+| ST STM8 | [STM8 Examples](https://github.com/search?q=user%3Areleased+STM8+is%3Apublic&type=repositories) |
 
 ### Search by Peripheral
 
 | Peripheral       | GitHub Search                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------- |
-| UART / Serial    | [UART Projects](https://github.com/search?q=user%3Areleased+UART&type=repositories)         |
-| SPI              | [SPI Projects](https://github.com/search?q=user%3Areleased+SPI&type=repositories)           |
-| I²C              | [I2C Projects](https://github.com/search?q=user%3Areleased+I2C&type=repositories)           |
-| CAN / CAN FD     | [CAN Projects](https://github.com/search?q=user%3Areleased+CAN&type=repositories)           |
-| PWM              | [PWM Projects](https://github.com/search?q=user%3Areleased+PWM&type=repositories)           |
-| ADC              | [ADC Projects](https://github.com/search?q=user%3Areleased+ADC&type=repositories)           |
-| USB              | [USB Projects](https://github.com/search?q=user%3Areleased+USB&type=repositories)           |
-| Bootloader / ISP | [Bootloader Projects](https://github.com/search?q=user%3Areleased+Boot&type=repositories)   |
-| FreeRTOS         | [FreeRTOS Projects](https://github.com/search?q=user%3Areleased+FreeRTOS&type=repositories) |
+| UART / Serial    | [UART Projects](https://github.com/search?q=user%3Areleased+UART+is%3Apublic&type=repositories)         |
+| SPI              | [SPI Projects](https://github.com/search?q=user%3Areleased+SPI+is%3Apublic&type=repositories)           |
+| I²C              | [I2C Projects](https://github.com/search?q=user%3Areleased+I2C+is%3Apublic&type=repositories)           |
+| CAN / CAN FD     | [CAN Projects](https://github.com/search?q=user%3Areleased+CAN+is%3Apublic&type=repositories)           |
+| PWM              | [PWM Projects](https://github.com/search?q=user%3Areleased+PWM+is%3Apublic&type=repositories)           |
+| ADC              | [ADC Projects](https://github.com/search?q=user%3Areleased+ADC+is%3Apublic&type=repositories)           |
+| USB              | [USB Projects](https://github.com/search?q=user%3Areleased+USB+is%3Apublic&type=repositories)           |
+| Bootloader / ISP | [Bootloader Projects](https://github.com/search?q=user%3Areleased+Boot+is%3Apublic&type=repositories)   |
+| FreeRTOS         | [FreeRTOS Projects](https://github.com/search?q=user%3Areleased+FreeRTOS+is%3Apublic&type=repositories) |
 
 ---
 
@@ -115,22 +115,19 @@ Some standalone utilities for development, testing, debugging, and data processi
 
 | Project                                                                   | Description                                            |
 | ------------------------------------------------------------------------- | ------------------------------------------------------ |
-| [Simple Capture Tool](https://github.com/released/simple_capture_tool)    | Screen capture and recording utility.                  |
-| [Simple COM Chart GUI](https://github.com/released/simple_com_chart_gui)  | Serial communication and real-time data visualization. |
 | [PMBus GUI Tool](https://github.com/released/simple_pmbus_gui_tool)       | PMBus GUI utility.                                     |
 | [PMBus / SMBus Tool](https://github.com/released/simple_pmbus_smbus_tool) | PMBus and SMBus development utility.                   |
 | [HID Test Tool](https://github.com/released/simple_hid_test_tool) | 64-byte USB HID command/response, echo and handshake testing. |
 | [Joystick Test Tool](https://github.com/released/simple_joystick_test_tool) | USB HID joystick/gamepad report inspection and input visualization. |
 | [SGPIO HID Tool](https://github.com/released/simple_sgpio_test_tool) | SGPIO frame generation and passive monitoring through a USB HID bridge. |
 | [SMBus / SGPIO Tool](https://github.com/released/simple_smbus_sgpio_tool) | Combined SMBus register and SGPIO slot-frame testing. |
-| [Serial-to-CAN ISP Tool](https://github.com/released/simple_serial_to_CAN_tool) | Nuvoton CAN ISP updates through a UART / VCOM / HID bridge. |
+| [Serial-to-CAN ISP Tool](https://github.com/released/simple_serial_to_CAN_tool) | Classical CAN ISP updates through a UART / USB VCOM bridge. |
 | [RGB LED Tool](https://github.com/released/simple_rgb_led_tool) | USB HID LED control, pattern editing and MCU C-code generation. |
 | [Renesas ISP Tool](https://github.com/released/simple_renesas_isp_tool) | MCU firmware updates and communication tests through a multibus bridge. |
 | [Nuvoton ISP Tool](https://github.com/released/simple_nuvoton_isp_tool) | Nuvoton programming through an I²C bridge, UART ISP, XMODEM or USB HID. |
 | [RL78 Programmer Tool](https://github.com/released/simple_rl78_programming_tool) | Online and offline RL78/G15 and G16 programming through supported bridge boards. |
 | [SRecord Tool](https://github.com/released/simple_Srecord_tool) | Firmware image conversion, offsets, padding and checksums using srec_cat. |
 | [Stack / Heap Calculator](https://github.com/released/simple_stack_heap_calculator) | Linker-map analysis with flash/RAM summaries and stack/heap estimates. |
-| [Simple Editor Tool](https://github.com/released/simple_editor_tool) | Hex/text editing, file comparison, merging and folder synchronization. |
 | [Markdown / Mermaid Tool](https://github.com/released/simple_markdown_mermaid_tool) | Local editing, live preview and HTML / PDF / image export. |
 | [Offline SBOM Dashboard](https://github.com/released/simple_SBOM_Dashboard_tool) | Local CycloneDX SBOM and Trivy-result review with HTML reports. |
 
