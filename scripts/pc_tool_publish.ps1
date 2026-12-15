@@ -1,12 +1,12 @@
 # Git-only publication helpers. Application builds and personal runtime data are separate.
-function Invoke-PcGit {
-    param([string]$Root, [string[]]$Arguments, [int[]]$Allowed = @(0))
+function New-PcGitStartInfo {
+    param([string]$Root, [string[]]$Arguments)
     foreach ($variable in @('GIT_DIR','GIT_WORK_TREE','GIT_COMMON_DIR','GIT_INDEX_FILE','GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_NAMESPACE','GIT_CONFIG_PARAMETERS')) {
         if ([Environment]::GetEnvironmentVariable($variable)) { throw "Git environment override refused: $variable" }
     }
     if ($env:GIT_CONFIG_COUNT -and $env:GIT_CONFIG_COUNT -ne '0') { throw 'Git environment override refused: GIT_CONFIG_COUNT' }
     $info = New-Object Diagnostics.ProcessStartInfo
-    $info.FileName = (Get-Command git -CommandType Application -ErrorAction Stop).Source
+    $info.FileName = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
     $info.Arguments = (@('--literal-pathspecs','-C',$Root,'-c','core.quotepath=false') + $Arguments | ForEach-Object {
         '"' + [regex]::Replace([regex]::Replace($_,'(\\*)"','$1$1\"'),'(\\+)$','$1$1') + '"'
     }) -join ' '
@@ -19,17 +19,86 @@ function Invoke-PcGit {
     $info.EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'
     $info.EnvironmentVariables['GCM_INTERACTIVE'] = 'Never'
     $info.EnvironmentVariables['GIT_OPTIONAL_LOCKS'] = '0'
+    return $info
+}
+
+function Test-PcGitReadOnly([string[]]$Arguments) {
+    if ($null -eq $Arguments -or !$Arguments.Count) { return $false }
+    $position=0
+    if ($Arguments[0] -ceq '--no-replace-objects') { $position=1 }
+    if ($position -ge $Arguments.Count) { return $false }
+    $verb=$Arguments[$position]
+    $tail=@($Arguments | Select-Object -Skip ($position+1))
+    # Unknown flags, configured filters, external diff and credential helpers may
+    # have effects. Only narrowly known local queries may be stopped on timeout.
+    if (@($tail | Where-Object { $_ -cmatch '^--(output|filters|textconv|ext-diff|exec|open-files-in-pager)(=|$)' }).Count) { return $false }
+    if ($verb -ceq 'hash-object') { return $false }
+    if ($verb -ceq 'remote') { return ($tail.Count -gt 0 -and $tail[0] -ceq 'get-url') }
+    if ($verb -ceq 'config') {
+        return ($tail.Count -ge 2 -and
+            ($tail[0] -cin @('--get','--get-all','--get-regexp') -or
+             ($tail[0] -ceq '--bool' -and $tail[1] -ceq '--get')))
+    }
+    if ($verb -ceq 'cat-file') {
+        return ($tail.Count -eq 2 -and $tail[0] -cin @('-e','-s','-t','blob'))
+    }
+    return ($verb -cin @('rev-parse','ls-tree','merge-base','check-ignore'))
+}
+
+function Invoke-PcCapturedProcess {
+    param([Diagnostics.ProcessStartInfo]$Info,[string]$Operation,
+          [bool]$ReadOnly=$false,[ValidateRange(1,3600)][int]$TimeoutSeconds=180,
+          [Threading.CancellationToken]$CancellationToken=[Threading.CancellationToken]::None,
+          [scriptblock]$OnStarted)
     $process = New-Object Diagnostics.Process
     $process.StartInfo = $info
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    $nextNotice=10
     try {
         [void]$process.Start()
+        [void]$process.Handle
+        $identity=@{pid=$process.Id;started=$process.StartTime.ToUniversalTime().ToString('o')}
         $output = $process.StandardOutput.ReadToEndAsync()
         $errors = $process.StandardError.ReadToEndAsync()
-        $process.WaitForExit()
-        $result = @{ Code=$process.ExitCode; Text=$output.Result.TrimEnd(); Error=$errors.Result.TrimEnd() }
-        if ($result.Code -notin $Allowed) { throw "Git $($Arguments[0]) failed in $Root : $($result.Error)" }
-        return $result
+        if ($OnStarted) { & $OnStarted $identity | Out-Null }
+        while (!$process.WaitForExit(100)) {
+            $canceled=$CancellationToken.IsCancellationRequested
+            if ($canceled -or $watch.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
+                # Read-only workers are ours; mutating outcomes need reconciliation.
+                if ($ReadOnly -and !$process.HasExited) {
+                    $process.Kill()
+                    [void]$process.WaitForExit(2000)
+                }
+                $state=if($canceled){'CANCELED'}else{'TIMEOUT'}
+                $outcome=if($ReadOnly){'NOT_COMPLETED'}else{'UNKNOWN'}
+                $exception=New-Object TimeoutException ("$Operation $state; outcome=$outcome; PID=$($identity.pid); started=$($identity.started). No automatic retry.")
+                $exception.Data['State']=$state
+                $exception.Data['Outcome']=$outcome
+                $exception.Data['ProcessId']=$identity.pid
+                $exception.Data['StartedUtc']=$identity.started
+                throw $exception
+            }
+            if ($watch.Elapsed.TotalSeconds -ge $nextNotice) {
+                Write-Host ("WAIT $Operation elapsed="+[int]$watch.Elapsed.TotalSeconds+'s')
+                $nextNotice+=10
+            }
+        }
+        if (!$output.Wait(2000) -or !$errors.Wait(2000)) {
+            throw "$Operation output completion was not observed; inspect the actual outcome before retry."
+        }
+        return @{Code=$process.ExitCode;Text=$output.Result.TrimEnd();Error=$errors.Result.TrimEnd();
+            ElapsedMilliseconds=$watch.ElapsedMilliseconds}
     } finally { $process.Dispose() }
+}
+
+function Invoke-PcGit {
+    param([string]$Root,[string[]]$Arguments,[int[]]$Allowed=@(0),
+          [ValidateRange(1,3600)][int]$TimeoutSeconds=180)
+    $info=New-PcGitStartInfo $Root $Arguments
+    $verb=if($Arguments.Count -and $Arguments[0] -cmatch '^[a-z-]+$'){$Arguments[0]}else{'operation'}
+    $result=Invoke-PcCapturedProcess $info ('Git '+$verb) (Test-PcGitReadOnly $Arguments) $TimeoutSeconds
+    if ($result.Code -notin $Allowed) { throw "Git $verb failed in $Root : $($result.Error)" }
+    return $result
 }
 
 function Assert-PcPath([string]$Root, [string]$Relative) {
@@ -89,6 +158,7 @@ function Assert-PcRepository($Target) {
     $trackingRemote = (Invoke-PcGit $Target.Path @('config','--get',('branch.'+$Target.Branch+'.remote')) @(0,1)).Text
     $trackingRef = (Invoke-PcGit $Target.Path @('config','--get',('branch.'+$Target.Branch+'.merge')) @(0,1)).Text
     if (($trackingRemote -and $trackingRemote -cne 'origin') -or ($trackingRef -and $trackingRef -cne ('refs/heads/'+$Target.Branch))) { throw "Unexpected upstream: $($Target.Name)" }
+    if ($Target.ContainsKey('TaskScope') -and (!$trackingRemote -or !$trackingRef)) { throw 'Task publication requires an existing confirmed upstream.' }
     foreach ($name in @('index.lock','MERGE_HEAD','CHERRY_PICK_HEAD','REVERT_HEAD','rebase-merge','rebase-apply')) {
         $path = (Invoke-PcGit $Target.Path @('rev-parse','--git-path',$name)).Text
         if (![IO.Path]::IsPathRooted($path)) { $path = Join-Path $Target.Path $path }
@@ -105,6 +175,7 @@ function Assert-PcRepository($Target) {
 }
 
 function Get-PcForbiddenReason([string]$Path, [bool]$Tracked, $DeliveryFiles) {
+    if ($Path -ieq 'github_push.bat') { return 'local publisher entry' }
     if ($Path -match '^(?i:AGENTS(?:_for_Codex)?|CLAUDE|WORKSPACE_RULES|HANDOFF|CODEX_HANDOFF|SELF_CHECK|MANUAL_CLEANUP|DEVELOPMENT_CHECKLIST)\.md$' -or
         $Path -match '^docs/(verification|development|internal)/') { return 'local engineering record or generated verification evidence' }
     if ($Path -match '(^|/)(\.git|\.vs|\.venv|venv|node_modules|__pycache__|runtime|DATA|captures|recordings|sessions|logs|private|tmp|artifacts|firmware)(/|$)') { return 'private/runtime/test/firmware directory' }
@@ -117,14 +188,90 @@ function Get-PcForbiddenReason([string]$Path, [bool]$Tracked, $DeliveryFiles) {
     return ''
 }
 
+function Read-PcTaskScope($Target, [string]$File) {
+    $path=Assert-PcPath $Target.Path $File
+    if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -gt 128KB) { throw 'Task scope must be a bounded existing file.' }
+    $relative=$path.Substring($Target.Path.TrimEnd('\').Length+1).Replace('\','/')
+    if ((Invoke-PcGit $Target.Path @('ls-files','--',$relative)).Text -or
+        (Invoke-PcGit $Target.Path @('--no-literal-pathspecs','check-ignore','-q','--',$relative) @(0,1)).Code -ne 0) { throw 'Task scope must remain ignored and untracked.' }
+    $data=[IO.File]::ReadAllText($path)|ConvertFrom-Json
+    if ($data.schema -ne 1 -or $data.base_head -notmatch '^(?:[a-f0-9]{40}|[a-f0-9]{64})$' -or
+        $data.files -isnot [array] -or !$data.files.Count -or $data.files.Count -gt 256) { throw 'Invalid task scope schema.' }
+    if ((Invoke-PcGit $Target.Path @('rev-parse','HEAD')).Text -cne $data.base_head) { throw 'Task scope baseline no longer matches HEAD.' }
+    $entries=@{};$length=0
+    foreach ($item in $data.files) {
+        if ($item.path -isnot [string] -or $item.sha256 -isnot [string]) { throw 'Invalid task scope entry.' }
+        $name=$item.path.Replace('\','/')
+        if (!$name -or $name -match '(^/|^[A-Za-z]:|(^|/)\.\.?(/|$))' -or $entries.ContainsKey($name) -or
+            $item.sha256 -cnotmatch '^(?:[a-f0-9]{64}|deleted)$') { throw 'Invalid or duplicate task scope path/hash.' }
+        [void](Assert-PcPath $Target.Path $name)
+        $entries[$name]=$item.sha256;$length+=$name.Length+3
+    }
+    if ($length -gt 20000) { throw 'Task scope exceeds the bounded command-line budget.' }
+    return @{BaseHead=$data.base_head;Entries=$entries;File=$path;FileHash=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}
+}
+
+function Assert-PcTaskFiles($Target) {
+    if (!$Target.ContainsKey('TaskScope')) { return }
+    $scope=$Target.TaskScope
+    if ($scope.ContainsKey('File')) {
+        [void](Assert-PcPath $Target.Path $scope.File)
+        if ((Get-FileHash -LiteralPath $scope.File -Algorithm SHA256).Hash -cne $scope.FileHash) { throw 'Task scope changed after review.' }
+    }
+    foreach ($name in $scope.Entries.Keys) {
+        $path=Assert-PcPath $Target.Path $name
+        if (Test-Path -LiteralPath $path -PathType Container) { throw 'Task scope cannot stage directories.' }
+        $actual=if(Test-Path -LiteralPath $path -PathType Leaf){(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()}else{'deleted'}
+        if ($actual -cne $scope.Entries[$name]) { throw "Task file changed after review: $name" }
+    }
+}
+
+function Get-PcGitHubMetadata([string]$Key) {
+    if ($Key -notmatch '^[a-z0-9_.-]+/[a-z0-9_.-]+$') { throw 'Expected a GitHub owner/repository name.' }
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = (Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $info.Arguments = 'api --hostname github.com repos/' + $Key
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $info.StandardErrorEncoding = [Text.Encoding]::UTF8
+    $info.EnvironmentVariables['GH_PROMPT_DISABLED'] = '1'
+    $result = Invoke-PcCapturedProcess $info 'GitHub repository lookup' $true 25
+    if ($result.Code -ne 0) { throw "GitHub repository metadata could not be verified: $Key" }
+    return ($result.Text | ConvertFrom-Json)
+}
+
+function Assert-PcLiveVisibility($Target) {
+    if (!$Target.ContainsKey('Visibility')) { return }
+    if ($Target.Visibility -cnotin @('PRIVATE','PUBLIC')) { throw 'Invalid pinned repository visibility.' }
+    $key=Get-PcRemoteKey $Target.Remote
+    $metadata=Get-PcGitHubMetadata $key
+    if ($metadata.full_name -ine $key -or $metadata.private -isnot [bool] -or $metadata.archived -isnot [bool] -or
+        $metadata.archived -or $metadata.private -ne ($Target.Visibility -ceq 'PRIVATE')) { throw 'Live GitHub identity/visibility mismatch.' }
+}
+
+function Assert-PcPublishWorktree($Target) {
+    if ($Target.ContainsKey('TaskScope')) {
+        Assert-PcTaskFiles $Target
+        if ((Invoke-PcGit $Target.Path @('diff','--cached','--name-only')).Text) { throw 'Unexpected staged work during task publication.' }
+        $paths=@($Target.TaskScope.Entries.Keys)
+        if ((Invoke-PcGit $Target.Path (@('status','--porcelain','--untracked-files=all','--')+$paths)).Text) { throw 'Task worktree changed during publication.' }
+    } elseif ((Invoke-PcGit $Target.Path @('status','--porcelain','--untracked-files=all')).Text) { throw "Worktree changed during publication: $($Target.Name)" }
+}
+
 function Get-PcSnapshot($Target) {
     Assert-PcRepository $Target
+    Assert-PcTaskFiles $Target
     $index = Get-PcIndex $Target.Path
     $new = @((Invoke-PcGit $Target.Path @('ls-files','--others','--exclude-standard','-z')).Text.Split([char]0) | Where-Object { $_ })
     $changed = @((Invoke-PcGit $Target.Path @('diff','--no-renames','--name-only','-z','HEAD','--')).Text.Split([char]0) | Where-Object { $_ })
     $pending = @($changed+$new | Sort-Object -Unique)
+    if ($Target.ContainsKey('TaskScope')) { $pending=@($pending | Where-Object {$Target.TaskScope.Entries.ContainsKey($_)}) }
     $entries = @{}
-    foreach ($relative in @(@($index.Keys)+$new | Sort-Object -Unique)) {
+    $reviewPaths=if($Target.ContainsKey('TaskScope')){@($index.Keys)+@($Target.TaskScope.Entries.Keys)}else{@($index.Keys)+$new}
+    foreach ($relative in @($reviewPaths | Sort-Object -Unique)) {
         $full = Assert-PcPath $Target.Path $relative
         if (!(Test-Path -LiteralPath $full -PathType Leaf)) { continue }
         $reason = Get-PcForbiddenReason $relative ($index.ContainsKey($relative)) $Target.DeliveryFiles
@@ -142,6 +289,7 @@ function Get-PcSnapshot($Target) {
         } else { $entries[$relative] = @{ Hash='deleted'; Blob=''; Mode='' } }
     }
     $head = (Invoke-PcGit $Target.Path @('rev-parse','HEAD')).Text
+    if ($Target.ContainsKey('TaskScope') -and $head -cne $Target.TaskScope.BaseHead) { throw 'Task baseline changed before publication.' }
     $fingerprint = $head+'|'+(($pending | ForEach-Object { $_+':'+$entries[$_].Hash+':'+$entries[$_].Mode }) -join '|')
     return @{ Head=$head; Fingerprint=$fingerprint; Pending=$pending; Entries=$entries; Index=$index }
 }
@@ -159,16 +307,41 @@ function New-PcPublishPlan($Target) {
     return @{ Target=$Target; Snapshot=$before }
 }
 
+function Get-PcRemoteHead($Target) {
+    $ref = 'refs/heads/'+$Target.Branch
+    $output = (Invoke-PcGit $Target.Path @('ls-remote','--exit-code','origin',$ref)).Text
+    $parts = $output.Split([char]9)
+    if ($parts.Count -ne 2 -or $parts[0] -cnotmatch '^(?:[a-f0-9]{40}|[a-f0-9]{64})$' -or $parts[1] -cne $ref) {
+        throw "Unexpected remote branch result: $($Target.Name)"
+    }
+    return $parts[0]
+}
+
 function Assert-PcRemoteState($Target) {
     Assert-PcRepository $Target
-    $ref = 'refs/heads/'+$Target.Branch
-    [void](Invoke-PcGit $Target.Path @('ls-remote','--exit-code','origin',$ref))
-    [void](Invoke-PcGit $Target.Path @('fetch','--no-tags','origin',$ref))
-    if ((Invoke-PcGit $Target.Path @('merge-base','--is-ancestor','FETCH_HEAD','HEAD') @(0,1)).Code) { throw "Remote is ahead/diverged; reconcile explicitly before publication: $($Target.Name)" }
-    foreach ($file in $Target.IdentityFiles) { [void](Invoke-PcGit $Target.Path @('cat-file','-e',('FETCH_HEAD:'+$file))) }
-    $readme = (Invoke-PcGit $Target.Path @('show','FETCH_HEAD:README.md')).Text
+    Assert-PcLiveVisibility $Target
+    $remoteHead = Get-PcRemoteHead $Target
+    if (!$Target.ContainsKey('TaskScope') -or $remoteHead -cne $Target.TaskScope.BaseHead -or
+        (Invoke-PcGit $Target.Path @('rev-parse','HEAD')).Text -cne $remoteHead) {
+        throw 'Task publication would include prior outgoing commits or a changed remote baseline.'
+    }
+    foreach ($file in $Target.IdentityFiles) { [void](Invoke-PcGit $Target.Path @('cat-file','-e',($remoteHead+':'+$file))) }
+    $readme = (Invoke-PcGit $Target.Path @('show',($remoteHead+':README.md'))).Text
     $heading = [regex]::Match($readme,'(?m)^# +([^\r\n]+)').Groups[1].Value
     if (!$heading -or $heading.IndexOf($Target.ReadmeTitle,[StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Live remote project identity mismatch: $($Target.Name)" }
+}
+
+function Send-PcCommit($Target, [string]$Commit) {
+    if ($Commit -cnotmatch '^(?:[a-f0-9]{40}|[a-f0-9]{64})$') { throw 'Expected an exact commit SHA.' }
+    $ref='refs/heads/'+$Target.Branch
+    try {
+        [void](Invoke-PcGit $Target.Path @('push','--porcelain','--no-force','--no-follow-tags','--recurse-submodules=no','origin',($Commit+':'+$ref)))
+        $remote = Get-PcRemoteHead $Target
+        if ($remote -cne $Commit) { throw "Remote SHA verification returned $remote." }
+    } catch {
+        throw "Push not verified for $($Target.Name) $Commit. Local commit preserved. Check the remote branch SHA before retrying. $($_.Exception.Message)"
+    }
+    Write-Host "PUSH VERIFIED $($Target.Name) $remote"
 }
 
 function Invoke-PcPublication($Plans, [string]$Message) {
@@ -182,7 +355,7 @@ function Invoke-PcPublication($Plans, [string]$Message) {
     foreach ($plan in $Plans) {
         $target=$plan.Target; $snapshot=$plan.Snapshot
         if ($snapshot.Pending.Count) {
-            [void](Invoke-PcGit $target.Path @('add','--all','--','.'))
+            [void](Invoke-PcGit $target.Path (@('add','--all','--')+$snapshot.Pending))
             $actual = Get-PcIndex $target.Path
             $expected = @{}
             foreach ($path in $snapshot.Index.Keys) { $expected[$path]=$snapshot.Index[$path] }
@@ -199,17 +372,22 @@ function Invoke-PcPublication($Plans, [string]$Message) {
             if ((Invoke-PcGit $target.Path @('rev-parse','HEAD^{tree}')).Text -cne $tree -or (Invoke-PcGit $target.Path @('rev-parse','HEAD^')).Text -cne $snapshot.Head) { throw "Commit hook or concurrent change altered the approved commit: $($target.Name)" }
             Write-Host "COMMITTED $($target.Name) $((Invoke-PcGit $target.Path @('rev-parse','HEAD')).Text)"
         }
-        if ((Invoke-PcGit $target.Path @('status','--porcelain','--untracked-files=all')).Text) { throw "Worktree changed during publication: $($target.Name)" }
+        Assert-PcPublishWorktree $target
         $plan.PublishHead = (Invoke-PcGit $target.Path @('rev-parse','HEAD')).Text
     }
     foreach ($plan in $Plans) {
-        $target=$plan.Target; $ref='refs/heads/'+$target.Branch
+        $target=$plan.Target
+        if (!$plan.Snapshot.Pending.Count) { continue }
         # Revalidate destination config and a clean state; ordinary push still guards remote races.
-        Assert-PcRepository $target
-        if ((Invoke-PcGit $target.Path @('rev-parse','HEAD')).Text -cne $plan.PublishHead -or (Invoke-PcGit $target.Path @('status','--porcelain','--untracked-files=all')).Text) { throw "Repository changed before push: $($target.Name)" }
-        [void](Invoke-PcGit $target.Path @('push','--porcelain','--no-force','--no-follow-tags','--recurse-submodules=no','origin',($plan.PublishHead+':'+$ref)))
-        $remote = (Invoke-PcGit $target.Path @('ls-remote','--exit-code','origin',$ref)).Text.Split([char]9)[0]
-        if ($remote -cne $plan.PublishHead) { throw "Remote SHA verification failed: $($target.Name)" }
-        Write-Host "PUSH VERIFIED $($target.Name) $remote"
+        try {
+            Assert-PcRepository $target
+            Assert-PcLiveVisibility $target
+            Assert-PcPublishWorktree $target
+            if ((Invoke-PcGit $target.Path @('rev-parse','HEAD')).Text -cne $plan.PublishHead) { throw 'Repository changed.' }
+            if ((Get-PcRemoteHead $target) -cne $target.TaskScope.BaseHead) { throw 'Remote baseline changed.' }
+        } catch {
+            throw "Push not started for $($target.Name) $($plan.PublishHead). Local commit preserved. $($_.Exception.Message)"
+        }
+        Send-PcCommit $target $plan.PublishHead
     }
 }

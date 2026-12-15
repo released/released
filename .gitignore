@@ -13,6 +13,7 @@
 /.codex/
 /.claude/
 /github_push.local.psd1
+/github_push.bat
 
 # Dedicated internal records and generated verification payloads.
 /docs/internal/

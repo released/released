@@ -15,7 +15,7 @@ Most of my repositories focus on embedded systems, MCU peripherals, firmware dev
 | 📚 [Embedded Knowledge Base](https://released.github.io/)                                   | MCU development guides, communication protocols, technical notes, and debugging references. |
 | 💻 [MCU Example Code Index](https://released.github.io/example_code/)                       | Browse MCU sample projects by platform and peripheral.                                      |
 | 🔍 [Browse All Repositories](https://github.com/released?tab=repositories)                  | Explore all public repositories.                                                            |
-| 🛠️ [Software Tools](https://github.com/search?q=user%3Areleased+simple_+is%3Apublic&type=repositories) | PC utilities, GUI applications, and development tools.                                      |
+| 🛠️ [Software Tools](#pc-software-tools) | PC utilities, GUI applications, and development tools. |
 
 ---
 
@@ -109,14 +109,16 @@ A collection of MCU peripheral examples, experiments, and reference implementati
 
 ---
 
+<a name="pc-software-tools"></a>
+
 ## 🛠️ PC Software Tools
 
 Some standalone utilities for development, testing, debugging, and data processing.
 
 | Project                                                                   | Description                                            |
 | ------------------------------------------------------------------------- | ------------------------------------------------------ |
-| [PMBus GUI Tool](https://github.com/released/simple_pmbus_gui_tool)       | PMBus GUI utility.                                     |
-| [PMBus / SMBus Tool](https://github.com/released/simple_pmbus_smbus_tool) | PMBus and SMBus development utility.                   |
+| [PMBus GUI Tool](https://github.com/released/simple_pmbus_gui_tool) | Read-only PMBus and M-CRPS dashboard through a USB HID bridge. |
+| [PMBus / SMBus Tool](https://github.com/released/simple_pmbus_smbus_tool) | PMBus, SMBus and I²C transaction testing with scripts and a USB HID bridge. |
 | [HID Test Tool](https://github.com/released/simple_hid_test_tool) | 64-byte USB HID command/response, echo and handshake testing. |
 | [Joystick Test Tool](https://github.com/released/simple_joystick_test_tool) | USB HID joystick/gamepad report inspection and input visualization. |
 | [SGPIO HID Tool](https://github.com/released/simple_sgpio_test_tool) | SGPIO frame generation and passive monitoring through a USB HID bridge. |
@@ -131,7 +133,7 @@ Some standalone utilities for development, testing, debugging, and data processi
 | [Markdown / Mermaid Tool](https://github.com/released/simple_markdown_mermaid_tool) | Local editing, live preview and HTML / PDF / image export. |
 | [Offline SBOM Dashboard](https://github.com/released/simple_SBOM_Dashboard_tool) | Local CycloneDX SBOM and Trivy-result review with HTML reports. |
 
-More projects can be found in [all repositories](https://github.com/released?tab=repositories).
+Browse more [public software tools](https://github.com/search?q=user%3Areleased+simple_+is%3Apublic&type=repositories) or [all repositories](https://github.com/released?tab=repositories).
 
 ---
 
